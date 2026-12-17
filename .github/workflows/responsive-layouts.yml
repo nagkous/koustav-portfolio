@@ -1,0 +1,191 @@
+name: Improve responsive layouts across screens
+on:
+  push:
+    paths:
+      - .github/workflows/responsive-layouts.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add responsive layout system
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          marker = "/* Responsive system: phones, laptops, desktops, large displays and projection */"
+          if marker not in s:
+              s += """
+
+          /* Responsive system: phones, laptops, desktops, large displays and projection */
+          :root{
+            --page-gutter:clamp(18px,4.2vw,88px);
+            --content-max:1920px;
+          }
+          html,body{
+            width:100%;
+            max-width:100%;
+            overflow-x:hidden;
+          }
+          body{
+            min-width:320px;
+            -webkit-text-size-adjust:100%;
+            text-size-adjust:100%;
+          }
+          img,video,svg,canvas,iframe{
+            max-width:100%;
+          }
+          img,video{
+            height:auto;
+          }
+          .w,
+          #blog > .w{
+            width:100%;
+            max-width:var(--content-max);
+            margin-inline:auto;
+            padding-left:var(--page-gutter);
+            padding-right:var(--page-gutter);
+          }
+          .sec{
+            padding-block:clamp(42px,5.2vw,104px);
+          }
+          p,li{
+            overflow-wrap:break-word;
+          }
+          .grid{
+            min-width:0;
+          }
+          .grid > *,
+          .row > *,
+          section,
+          main,
+          article{
+            min-width:0;
+          }
+          .grid img,
+          .portrait-frame img,
+          .pt img{
+            display:block;
+            max-width:100%;
+          }
+          header .w{
+            gap:10px clamp(16px,2vw,34px);
+          }
+          header nav{
+            max-width:100%;
+            flex-wrap:wrap;
+            row-gap:8px;
+          }
+          #research .research-horizontal,
+          #research .research-text,
+          #research .research-horizontal p,
+          #research .research-text p{
+            display:block!important;
+            width:100%!important;
+            max-width:none!important;
+          }
+          #research .research-horizontal,
+          #research .research-text{
+            line-height:1.75;
+          }
+          #research .research-horizontal p,
+          #research .research-text p{
+            margin-bottom:clamp(16px,2vw,26px)!important;
+          }
+          .research-reference{
+            width:100%;
+          }
+          @media(min-width:1600px){
+            :root{--page-gutter:clamp(72px,5vw,120px)}
+            body{font-size:clamp(17px,.72vw,21px)}
+            p,li{line-height:1.8}
+            .sec{padding-block:clamp(90px,5vw,140px)}
+          }
+          @media(min-width:2400px){
+            :root{--content-max:2200px;--page-gutter:120px}
+            body{font-size:22px}
+            h2.h{font-size:clamp(54px,2.2vw,72px)}
+            .hero h1{font-size:clamp(76px,4vw,112px)}
+          }
+          @media(max-width:1024px){
+            .w,#blog > .w{--page-gutter:clamp(22px,4vw,42px)}
+            .sec{padding-block:clamp(42px,6vw,72px)}
+            .hero{gap:28px}
+            header .w{align-items:flex-start}
+          }
+          @media(max-width:700px){
+            :root{--page-gutter:20px}
+            .w,#blog > .w{
+              padding-left:var(--page-gutter)!important;
+              padding-right:var(--page-gutter)!important;
+            }
+            .sec{padding-block:42px}
+            header .w{
+              display:flex;
+              flex-direction:column;
+              align-items:flex-start;
+              gap:12px;
+            }
+            header nav{
+              width:100%;
+              gap:8px 14px;
+              font-size:14px;
+            }
+            .hero{
+              grid-template-columns:minmax(0,1fr)!important;
+              gap:24px;
+              padding-top:30px;
+              padding-bottom:48px;
+            }
+            .hero h1{font-size:clamp(38px,11vw,58px)}
+            h2.h{font-size:clamp(30px,8vw,40px)}
+            .grid{
+              grid-template-columns:minmax(0,1fr)!important;
+            }
+            .row{
+              gap:8px 14px;
+            }
+            .row span:nth-child(2){flex-basis:100%}
+            #research .research-horizontal,
+            #research .research-text{
+              font-size:15px;
+              line-height:1.7;
+            }
+            #research .research-reference-row h3{
+              font-size:17px!important;
+              line-height:1.4!important;
+            }
+            footer .w{
+              flex-direction:column;
+              gap:14px;
+            }
+          }
+          @media(max-width:380px){
+            :root{--page-gutter:16px}
+            header nav{font-size:13px;gap:7px 11px}
+            .hero h1{font-size:36px}
+            .btn{padding:11px 18px}
+          }
+          @media(orientation:landscape) and (max-height:520px) and (max-width:950px){
+            .sec{padding-block:30px}
+            .hero{padding-top:24px;padding-bottom:34px}
+            header .w{padding-top:9px;padding-bottom:9px}
+          }
+          @media print{
+            header{position:static}
+            .sec{break-inside:avoid}
+            body{overflow:visible}
+          }
+          """
+              p.write_text(s)
+          PY
+      - name: Commit responsive improvements
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Improve responsive layouts across screen sizes"
+          git push
