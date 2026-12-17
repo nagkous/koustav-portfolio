@@ -1,0 +1,38 @@
+name: Repair misplaced website CSS
+on:
+  push:
+    paths:
+      - .github/workflows/repair-misplaced-css.yml
+permissions:
+  contents: write
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move appended CSS into the document style block
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          marker = "/* Refined hierarchy for research references */"
+          start = s.find(marker, s.find("</html>"))
+          if start < 0:
+              raise SystemExit("Expected misplaced CSS after </html> was not found")
+          css = s[start:].strip()
+          s = s[:start].rstrip()
+          style_end = s.rfind("</style>")
+          if style_end < 0:
+              raise SystemExit("Could not locate closing style tag")
+          s = s[:style_end] + "\n\n" + css + "\n\n" + s[style_end:]
+          p.write_text(s)
+          print("Moved", len(css), "characters of CSS into the style block.")
+          PY
+      - name: Commit repair
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Repair misplaced responsive and research CSS"
+          git push
