@@ -1,0 +1,31 @@
+name: Blend About portrait with section background
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/blend-about-portrait.yml"
+permissions:
+  contents: write
+jobs:
+  blend-portrait:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blend white photo background into About section
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("index.html")
+          s=p.read_text(encoding="utf-8")
+          rule="\n/* Blend the portrait's white backdrop into the light-grey About section. */\n#about .about-portrait img{mix-blend-mode:multiply}\n"
+          if "mix-blend-mode:multiply" not in s:
+              s=s.replace("</style>", rule+"</style>", 1)
+              p.write_text(s, encoding="utf-8")
+          PY
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Blend About portrait background with section"
+          git push
