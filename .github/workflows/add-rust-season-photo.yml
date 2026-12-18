@@ -1,0 +1,39 @@
+name: Add Rust Season photograph to Research page
+on:
+  push:
+    paths:
+      - .github/workflows/add-rust-season-photo.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add artwork photograph and details
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          marker = '<div class="research-reference" aria-label="Research and academic work">'
+          if 'src="/assets/rust-season-research.jpg"' in s:
+              raise SystemExit("Artwork already present; no duplicate added")
+          if s.count(marker) != 1:
+              raise SystemExit("Research section insertion point not uniquely found")
+          figure = """<figure class="research-artwork" style="margin:clamp(28px,4vw,56px) 0 34px;width:100%">
+            <img src="/assets/rust-season-research.jpg" alt="Rust Season, archival print with block print, by Koustav Nag, 2026" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;max-width:100%">
+            <figcaption style="margin-top:10px;text-align:right;color:inherit;font-size:13px;line-height:1.5">Koustav Nag, <em>Rust Season</em>, Archival Print with Block print, 40 × 30 inch, 2026</figcaption>
+          </figure>
+
+          """
+          s = s.replace(marker, figure + marker, 1)
+          p.write_text(s)
+          PY
+      - name: Commit Research photograph placement
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Add Rust Season photograph to Research page"
+          git push
