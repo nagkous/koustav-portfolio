@@ -1,0 +1,30 @@
+name: Keep Research artwork photo only
+on:
+  push:
+    paths:
+      - .github/workflows/research-photo-only.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove added caption only
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          old = '  <figcaption style="margin-top:10px;text-align:right;color:#D6D6D6;font-size:13px;line-height:1.5">Koustav Nag, <em>Rust Season</em>, Archival Print with Block print, 40 × 30 inch, 2026</figcaption>\n'
+          if old not in s:
+              raise SystemExit("Expected artwork caption not found; no changes made")
+          p.write_text(s.replace(old, "", 1))
+          PY
+      - name: Commit caption removal
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Keep Research artwork photo without caption"
+          git push
