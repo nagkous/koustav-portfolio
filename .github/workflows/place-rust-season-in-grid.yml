@@ -1,0 +1,40 @@
+name: Place Rust Season in Research artwork grid
+on:
+  push:
+    paths:
+      - .github/workflows/place-rust-season-in-grid.yml
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Move artwork into the existing grid
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          s = p.read_text()
+          start = s.find('<figure class="research-artwork"')
+          if start >= 0:
+              end = s.find('</figure>', start)
+              if end < 0:
+                  raise SystemExit("Artwork figure closing tag not found")
+              s = s[:start] + s[end + len('</figure>'):]
+          else:
+              print("Standalone figure already absent")
+          marker = "$('relist').innerHTML=researchWorks.map"
+          if '["Rust Season","2026 · Archival Print with Block print · 40 × 30 inches","/assets/rust-season-research.jpg"]' not in s:
+              if s.count(marker) != 1:
+                  raise SystemExit("Research artwork grid insertion point not unique")
+              s = s.replace(marker, 'researchWorks.push(["Rust Season","2026 · Archival Print with Block print · 40 × 30 inches","/assets/rust-season-research.jpg"]);\n' + marker, 1)
+          p.write_text(s)
+          PY
+      - name: Commit placement correction
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Place Rust Season in Research artwork grid"
+          git push
